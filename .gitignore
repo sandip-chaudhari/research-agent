@@ -2,4 +2,15 @@
 .venv/
 __pycache__/
 .pytest_cache/
-data/
+
+# data/: the folders are kept in git, always empty (only a .gitkeep each); whatever you put in them stays local.
+data/*
+!data/docs/
+!data/videos/
+!data/tables/
+!data/vectordb/
+data/docs/*
+data/videos/*
+data/tables/*
+data/vectordb/*
+!data/*/.gitkeep
