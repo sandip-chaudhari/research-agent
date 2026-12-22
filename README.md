@@ -1,0 +1,150 @@
+# Research Agent
+
+An assistant that answers a robotics engineer's questions about sim-to-real policy transfer (Isaac Sim /
+Isaac Lab, SO-ARM101) from local research papers and tutorial videos, citing every fact: a paper's file and
+page, or a video's exact words with a link that opens the video at that second. It can also search the web.
+Every answer ends in a Status (`done`, `partial` or `failed`) that the code decides, not the model.
+
+Terms such as Passage, Line, Moment and Status are defined in [GLOSSARY.md](GLOSSARY.md).
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # then set OPENAI_API_KEY, and TAVILY_API_KEY or SERP_API_KEY for web search
+```
+
+On an Intel Mac, `chromadb` will not install as is: it requires `onnxruntime`, which has no Intel-Mac build.
+This project does not use it (embeddings come from OpenAI), so install Chroma without it:
+
+```bash
+pip install --no-deps chromadb
+pip install build pydantic pydantic-settings pybase64 "uvicorn[standard]" numpy typing-extensions \
+  opentelemetry-api opentelemetry-exporter-otlp-proto-grpc opentelemetry-sdk tokenizers pypika tqdm \
+  overrides importlib-resources grpcio bcrypt typer kubernetes tenacity pyyaml mmh3 orjson httpx rich jsonschema
+```
+
+## Your data (`data/`)
+
+`data/` is not in git: put your own files there.
+
+| Folder         | What goes in it                                                        | Searched by     |
+|----------------|------------------------------------------------------------------------|-----------------|
+| `data/docs/`   | Research papers as PDFs                                                | `search_docs`   |
+| `data/videos/` | YouTube transcripts as `<title> [<YouTube id>].en-orig.srt`            | `search_videos` |
+| `data/tables/` | CSV tables for the SQL tools (Part B)                                  | SQL tools       |
+| `data/vectordb/` | The search index, built by `python index.py` (do not edit)           | both searches   |
+
+Video transcripts must keep yt-dlp's file name, `<title> [<11-character YouTube id>].en-orig.srt`: the title
+and the id (used for the `https://youtu.be/<id>?t=<seconds>` links) are read from it. For example:
+
+```bash
+yt-dlp --skip-download --write-auto-subs --sub-langs en-orig --convert-subs srt -o "data/videos/%(title)s [%(id)s]" <url>
+```
+
+## How text and videos are chunked and embedded
+
+Both kinds of Source go through one shared chunking function, `common/chunking.py`, built on
+[Chonkie](https://docs.chonkie.ai):
+
+```python
+Pipeline().chunk_with("semantic", threshold=0.3, chunk_size=1024)
+```
+
+- **Semantic chunking.** Chonkie splits the text into sentences, embeds them with a small local model
+  (`minishlab/potion-base-32M`), and keeps adding neighbouring sentences to a chunk while they stay similar
+  (similarity threshold `0.3`). It starts a new chunk when the topic shifts or the chunk would pass `1024`
+  tokens (counted by that model's tokenizer). The local model only decides where chunks end; it costs nothing
+  and calls no API.
+- **Documents (PDFs).** Each PDF is read with PyMuPDF and chunked as one whole text, sentences ending at
+  `. `, `! `, `? ` or a newline. Each chunk remembers the page(s) it spans and the nearest section heading
+  before it (a short line set larger than the body text, or numbered like `3 Method` / `II. RELATED WORK`).
+  Headings are a best guess; the page is what gets cited.
+- **Videos (transcripts).** YouTube's rolling auto-captions repeat every line; they are read into Lines, each
+  caption line once, word for word (caption mistakes included), with the second it starts. The Lines are
+  chunked with the newline as the only sentence end, so a Line is never split across chunks, and every Line
+  keeps its own start time.
+- **Embedding and storage.** Each chunk is embedded with OpenAI `text-embedding-3-small` and stored in
+  [Chroma](https://www.trychroma.com/) on disk in `data/vectordb/`, one collection for Documents and one for
+  Videos.
+
+### Regenerate the embeddings
+
+Run this after adding, removing or changing files in `data/docs/` or `data/videos/`, or after changing the
+chunking settings. Each run replaces what was indexed before.
+
+```bash
+python index.py            # Documents and Videos
+python index.py docs       # just the Documents
+python index.py videos     # just the Videos
+```
+
+It needs `OPENAI_API_KEY` and takes a minute or two for a dozen papers and a handful of videos.
+
+## Ask a question (local RAG search)
+
+```bash
+python agent.py "<your question or search string>"
+```
+
+For example:
+
+```bash
+python agent.py "In the Real2Sim tutorial, what does the speaker use to read the SO-ARM101 joint states?"
+python agent.py "How does X-SIM transfer image-based policies from simulation to the real robot?"
+```
+
+The agent chooses its tools:
+
+- `search_docs`: the 5 best Passages from your PDFs, each headed `file.pdf, page N` (or `pages N-M`) and
+  its section;
+- `search_videos`: the 3 best transcript chunks, every Line shown as `[mm:ss](https://youtu.be/<id>?t=<s>) <words>`;
+- `search_web`: the web, through Tavily or SerpApi.
+
+It prints each tool call and what came back, then the answer and its Status line:
+
+```
+The speaker uses a ROS 2 joint state reader ...
+Source: "how to control the S Soom 101 with a ROS" https://youtu.be/VChG0cn05_0?t=1
+
+Status: done (all 1 Citations and 2 quotes and numbers appear in the Steps)
+```
+
+- **done**: every Citation, quote and number in the answer appears word for word in what a tool returned,
+  and no search errored or came back empty.
+- **partial**: at least one Citation checks out, but something else does not, or a search errored or came
+  back empty. The reason names what did not check out.
+- **failed**: no tool was called, no Citation checks out, or the answer says it could not find the answer.
+
+To run a whole set of questions and get a report to mark by hand, copy `questions.example.json` to
+`questions.json`, write your questions, and run `python run_questions.py`.
+
+## Traces
+
+If [Phoenix](https://phoenix.arize.com/) is running, every question is sent to it as one trace, with each
+model call, tool call and embedding call as its own step and the Status on the root span:
+
+```bash
+uvx --from arize-phoenix phoenix serve    # then open http://localhost:6006
+```
+
+## Tests
+
+```bash
+python -m pytest tests/
+```
+
+The chunking test reads a real transcript from `data/videos/`, so it needs those files in place.
+
+## Layout
+
+```
+agent.py            the agent: tools, instruction, one trace per question
+index.py            rebuilds the search index
+status.py           check_status: done / partial / failed
+common/             shared chunking (Chonkie), the Chroma store, and the wording searches and Status share
+search_docs/        PDF reading, Document indexing and search
+search_videos/      transcript reading, Video indexing and search
+tests/              tests for the four seams above
+```
