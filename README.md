@@ -1,9 +1,27 @@
 # Research Agent
 
-An assistant that answers a robotics engineer's questions about sim-to-real policy transfer (Isaac Sim /
-Isaac Lab, SO-ARM101) from local research papers and tutorial videos, citing every fact: a paper's file and
-page, or a video's exact words with a link that opens the video at that second. It can also search the web.
-Every answer ends in a Status (`done`, `partial` or `failed`) that the code decides, not the model.
+A local RAG research assistant: it answers questions from the papers and video transcripts you put in
+`data/`, citing every fact: a paper's file and page, or a video's exact words with a link that opens the
+video at that second. It can also search the web. Every answer ends in a Status (`done`, `partial` or
+`failed`) that the code decides, not the model.
+
+It was built and tested on robotics sim-to-real research (Isaac Sim / Isaac Lab papers and tutorials, an
+SO-ARM101 arm), but nothing in the search or Status code is tied to robotics: it works for any research
+topic whose PDFs and YouTube transcripts you add to `data/`. See [Use it for your own research](#use-it-for-your-own-research).
+
+## Use it for your own research
+
+1. **Replace the files in `data/`.** Remove the example papers and transcripts, then put your own PDFs in
+   `data/docs/` and your YouTube transcripts in `data/videos/` (see [Your data](#your-data-data) for the
+   file names).
+2. **Rebuild the index:** `python index.py`.
+3. **Rewrite the instruction for your topic.** `INSTRUCTION` in `agent.py` tells the model who it is
+   answering and about what; it currently describes a robotics engineer working on sim-to-real transfer.
+   Change its first two lines to your own reader and subject, and keep the rest: the citation rules (file
+   and page, one quoted Line with its link, URLs) are what the Status line checks.
+4. **Optionally, update [GLOSSARY.md](GLOSSARY.md):** its **Engineer** entry describes the robotics user;
+   the other terms (Document, Passage, Video, Line, Moment, Citation, Status) apply to any topic.
+5. **Ask away:** `python agent.py "<your question or search string>"`.
 
 Terms such as Passage, Line, Moment and Status are defined in [GLOSSARY.md](GLOSSARY.md).
 
@@ -95,7 +113,8 @@ python agent.py "In the Real2Sim tutorial, what does the speaker use to read the
 python agent.py "How does X-SIM transfer image-based policies from simulation to the real robot?"
 ```
 
-The agent chooses its tools:
+The examples come from the robotics papers and videos this project was built with; ask about whatever is in
+your own `data/`. The agent chooses its tools:
 
 - `search_docs`: the 5 best Passages from your PDFs, each headed `file.pdf, page N` (or `pages N-M`) and
   its section;
