@@ -11,9 +11,9 @@ topic whose PDFs and YouTube transcripts you add to `data/`. See [Use it for you
 
 ## Use it for your own research
 
-1. **Replace the files in `data/`.** Remove the example papers and transcripts, then put your own PDFs in
-   `data/docs/` and your YouTube transcripts in `data/videos/` (see [Your data](#your-data-data) for the
-   file names).
+1. **Add your files to `data/`.** A fresh clone has the `data/` folders but they are empty. Put your PDFs
+   in `data/docs/` and your YouTube transcripts in `data/videos/` (see [Your data](#your-data-data) for the
+   file names). If you already have files there, remove the ones you no longer want searched.
 2. **Rebuild the index:** `python index.py`.
 3. **Adapt the instruction, using the shipped one as a reference example.** `INSTRUCTION` in `agent.py`
    tells the model who it is answering and about what. As shipped, it is written for robotics sim-to-real
@@ -47,7 +47,10 @@ pip install build pydantic pydantic-settings pybase64 "uvicorn[standard]" numpy 
 
 ## Your data (`data/`)
 
-`data/` is not in git: put your own files there.
+A fresh clone comes with these folders **empty**: git keeps only a `.gitkeep` placeholder in each, and
+`.gitignore` ignores everything else in them. So whatever you add stays on your machine and is never
+committed or pushed: your papers, transcripts, tables and the index built from them. Add your own files
+before running `python index.py`.
 
 | Folder         | What goes in it                                                        | Searched by     |
 |----------------|------------------------------------------------------------------------|-----------------|
@@ -156,7 +159,9 @@ uvx --from arize-phoenix phoenix serve    # then open http://localhost:6006
 python -m pytest tests/
 ```
 
-The chunking test reads a real transcript from `data/videos/`, so it needs those files in place.
+The chunking test reads a real transcript from `data/videos/`
+(`How to Train a Policy in NVIDIA Isaac Lab (feat. Mobina) [oGczfNwR-Uw].en-orig.srt`). The folder is empty in a
+fresh clone, so that test fails until you add the transcript; the other tests make their own files.
 
 ## Layout
 
@@ -168,4 +173,5 @@ common/             shared chunking (Chonkie), the Chroma store, and the wording
 search_docs/        PDF reading, Document indexing and search
 search_videos/      transcript reading, Video indexing and search
 tests/              tests for the four seams above
+data/               your files (docs/, videos/, tables/) and the index (vectordb/): empty in git
 ```
