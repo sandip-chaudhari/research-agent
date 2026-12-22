@@ -19,16 +19,20 @@ A research paper (PDF) the Engineer collected.
 _Avoid_: Doc, file, paper
 
 **Passage**:
-A piece of a Document returned by a search, always identified by its file name and page number.
-_Avoid_: Chunk, snippet, section
+A piece of a Document returned by a search, always identified by its file name and page number, and also by the heading of the section it sits in when that heading can be found.
+_Avoid_: Chunk, snippet
 
 **Video**:
 A tutorial video the Engineer collected, with its transcript.
 _Avoid_: Clip, recording
 
+**Line**:
+One caption line of a Video's transcript, word for word as captioned, mistakes included. The only thing an answer may quote from a Video.
+_Avoid_: Sentence, cue, subtitle
+
 **Moment**:
-A window of roughly thirty seconds of a Video's transcript, identified by the Video's title, its start time and a link that opens the Video at that second.
-_Avoid_: Clip, segment, cue, timestamp
+The second at which a quoted Line begins, identified by the Video's title, that time and a link that opens the Video at that second.
+_Avoid_: Clip, segment, cue, timestamp, window
 
 **Web page**:
 A public page found by a web search, identified by its URL.
@@ -53,7 +57,7 @@ The verdict code gives on an answer, judged from its Steps and not by the model:
 _Avoid_: Score, grade, confidence
 
 **Done**:
-Every Citation and number in the answer appears in a Step's result, and no Step errored.
+Every Citation, quote and number in the answer appears word for word in a Step's result, and no Step errored.
 
 **Partial**:
 At least one Citation checks out, but another does not, or a Step errored or came back empty.

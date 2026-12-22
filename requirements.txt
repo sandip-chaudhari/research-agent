@@ -5,3 +5,10 @@ requests
 python-dotenv
 arize-phoenix-otel
 openinference-instrumentation-google-adk
+openinference-instrumentation-openai
+chonkie[semantic]
+pymupdf
+# chromadb needs onnxruntime only for its built-in embedding model, which this project doesn't use (embeddings
+# come from OpenAI). onnxruntime has no Intel-Mac build, so there: pip install --no-deps chromadb, then its other deps.
+chromadb
+pytest
