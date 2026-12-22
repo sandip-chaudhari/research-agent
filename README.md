@@ -15,10 +15,12 @@ topic whose PDFs and YouTube transcripts you add to `data/`. See [Use it for you
    `data/docs/` and your YouTube transcripts in `data/videos/` (see [Your data](#your-data-data) for the
    file names).
 2. **Rebuild the index:** `python index.py`.
-3. **Rewrite the instruction for your topic.** `INSTRUCTION` in `agent.py` tells the model who it is
-   answering and about what; it currently describes a robotics engineer working on sim-to-real transfer.
-   Change its first two lines to your own reader and subject, and keep the rest: the citation rules (file
-   and page, one quoted Line with its link, URLs) are what the Status line checks.
+3. **Adapt the instruction, using the shipped one as a reference example.** `INSTRUCTION` in `agent.py`
+   tells the model who it is answering and about what. As shipped, it is written for robotics sim-to-real
+   research (a robotics engineer training policies in Isaac Sim / Isaac Lab for an SO-ARM101 arm); keep it
+   as a worked example of a good instruction. For another topic, change its first two lines to your own
+   reader and subject, and keep the rest: the citation rules (file and page, one quoted Line with its link,
+   URLs) are what the Status line checks.
 4. **Optionally, update [GLOSSARY.md](GLOSSARY.md):** its **Engineer** entry describes the robotics user;
    the other terms (Document, Passage, Video, Line, Moment, Citation, Status) apply to any topic.
 5. **Ask away:** `python agent.py "<your question or search string>"`.
