@@ -81,3 +81,26 @@ def test_failed_when_the_assistant_says_it_could_not_find_the_answer():
     answer = "I could not find anything about gripper torque limits in your documents or videos."
 
     assert check_status(answer, [DOCS, EMPTY])[0] == "failed"
+
+
+def test_a_moment_link_with_the_wrong_second_does_not_check_out():
+    answer = 'The speaker says "2 joint state reader and then connect it" (https://youtu.be/VChG0cn05_0?t=6).'
+
+    status, reason = check_status(answer, [VIDEO])
+
+    assert status == "failed"
+    assert "https://youtu.be/VChG0cn05_0?t=6" in reason
+
+
+def test_a_page_range_counts_only_if_it_lies_within_a_returned_passage():
+    answer = "Friction is randomized across 12 settings (dan25a.pdf, pages 4-9)."
+
+    assert check_status(answer, [DOCS])[0] == "failed"
+
+
+def test_numbers_and_quotes_are_checked_across_the_lines_of_a_result():
+    passage = {"tool": "search_docs", "args": {"query": "gap"},
+               "result": "[1] a.pdf, page 3\nThe arm's reach is fixed.\n0.5 m separates the camera and the arm."}
+    answer = 'The camera sits 0.5 m away (a.pdf, page 3): "The arm\'s reach is fixed."'
+
+    assert check_status(answer, [passage])[0] == "done"

@@ -22,9 +22,9 @@ if __name__ == "__main__":
     load_dotenv()
     if not os.environ.get("OPENAI_API_KEY"):
         sys.exit("Set OPENAI_API_KEY in .env: the chunks are embedded with OpenAI.")
-    which = sys.argv[1:] or ["docs", "videos"]
+    targets = sys.argv[1:] or ["docs", "videos"]
     store = Store()
-    if "docs" in which:
+    if "docs" in targets:
         print(f"documents: {search_docs.build_index(store, os.path.join(HERE, 'data', 'docs'))} chunks")
-    if "videos" in which:
+    if "videos" in targets:
         print(f"videos: {search_videos.build_index(store, os.path.join(HERE, 'data', 'videos'))} chunks")

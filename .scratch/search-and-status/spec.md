@@ -15,9 +15,10 @@ decides from what the tools really returned.
 ### Shared chunking (one reusable module)
 
 1. One chunking function used by both Documents and Videos, in its own module.
-2. It chunks with Chonkie: `Pipeline().chunk_with("semantic", threshold=0.5, chunk_size=1024)`.
+2. It chunks with Chonkie: `Pipeline().chunk_with("semantic", threshold=0.3, chunk_size=1024)`.
    - Originally `chunk_with("recursive", chunk_size=512)`, then `("semantic", threshold=0.8, chunk_size=1024)`;
-     the threshold was lowered to 0.5 because 0.8 gave ~80-token chunks.
+     the threshold was lowered to 0.5 because 0.8 gave ~80-token chunks, then to 0.3 because 0.5 still gave
+     ~110-token chunks.
 3. Chunk boundaries are found by Chonkie's default local model (`potion-base-32M`), not by OpenAI (Q13).
    That model's tokenizer counts `chunk_size` (Chonkie offers no other tokenizer for the semantic chunker;
    this replaces the earlier choice of tiktoken `cl100k_base`).
@@ -66,6 +67,8 @@ decides from what the tools really returned.
 24. **Failed**: no Step was taken, no Citation checks out, the answer cites nothing, or the answer says it
     could not find the answer.
 25. The reason names what did not check out.
+25a. Status is judged on the text each tool returned, as the model read it (not a wrapper's repr), and a
+     Moment link checks out only with exactly its second (`?t=6` does not pass for `?t=64`).
 26. Out of scope for now: Table Citations (Part B).
 
 ### Traces (Q10)

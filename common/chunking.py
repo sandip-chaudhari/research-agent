@@ -1,6 +1,6 @@
 """The one chunking policy, shared by Documents and Videos.
 
-Chonkie's semantic chunker groups neighbouring sentences while they stay similar (threshold 0.5) and starts
+Chonkie's semantic chunker groups neighbouring sentences while they stay similar (threshold 0.3) and starts
 a new chunk when the topic shifts or the chunk would pass CHUNK_SIZE tokens. It finds those boundaries with
 its own small local model (minishlab/potion-base-32M), which also counts the tokens; that model only decides
 where chunks end. Search embeddings are made separately (see common/store.py).
@@ -9,7 +9,7 @@ where chunks end. Search embeddings are made separately (see common/store.py).
 from chonkie import Chunk, Pipeline
 
 CHUNK_SIZE = 1024
-THRESHOLD = 0.5
+THRESHOLD = 0.3
 
 
 def chunk(text: str, delim: str | list[str] | None = None) -> list[Chunk]:

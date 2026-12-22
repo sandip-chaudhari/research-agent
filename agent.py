@@ -1,7 +1,7 @@
 """Your assistant: one ADK 2.0 agent with four ways to find things.
 
     search_docs    the Documents (PDFs), chunked and embedded into Chroma (search_docs/)
-    search_videos  the Video transcripts, every Line with its timestamp link (search_videos/)
+    search_videos  the Video transcripts, every Line with its Moment link (search_videos/)
     search_web     Tavily or SerpApi, whichever key you set
     SQL tools      Part B  your tables, through the MCP server in sql_server.py (Module 5)
 
@@ -27,6 +27,7 @@ from opentelemetry import trace
 
 import search_docs as docs
 import search_videos as videos
+from common.formats import NO_WEB_PAGES
 from status import check_status
 
 load_dotenv()
@@ -51,14 +52,16 @@ def tracing():
 # The work is in search_docs/ and search_videos/; these wrappers give the model a query-only signature.
 
 def search_docs(query: str) -> str:
-    """Search the user's research papers. Returns the 5 best passages, each with its file name, page(s) and section."""
     return docs.search_docs(query)
 
 
 def search_videos(query: str) -> str:
-    """Search what was said in the user's tutorial videos. Returns the video, then every caption line said,
-    each with its time and a link that opens the video at that second."""
     return videos.search_videos(query)
+
+
+# The model reads these docstrings as the tools' descriptions; keep one copy, on the real functions.
+search_docs.__doc__ = docs.search_docs.__doc__
+search_videos.__doc__ = videos.search_videos.__doc__
 
 
 # ---------------------------------------------------------------- given: the web
@@ -80,7 +83,7 @@ def search_web(query: str) -> str:
             hits = [(h["title"], h["link"], h.get("snippet", "")) for h in r.json().get("organic_results", [])[:5]]
     except (requests.exceptions.RequestException, KeyError) as error:
         return f"Search error: {type(error).__name__}"
-    return "\n\n".join(f"{title}\n{url}\n{text}" for title, url, text in hits) or "No results found."
+    return "\n\n".join(f"{title}\n{url}\n{text}" for title, url, text in hits) or NO_WEB_PAGES
 
 
 # ---------------------------------------------------------------- Part B (Module 5): SQL over MCP
@@ -128,6 +131,14 @@ async def ask(question: str) -> dict:
     return result
 
 
+def result_text(response) -> str:
+    """What the tool returned, as the model read it. ADK wraps a str return as {"result": "..."}; check_status
+    must see that text itself, not the dict's repr, which escapes newlines and quotes."""
+    if isinstance(response, dict) and isinstance(response.get("result"), str):
+        return response["result"]
+    return str(response)
+
+
 async def _ask(question: str) -> dict:
     runner = InMemoryRunner(node=agent, app_name="assistant")
     session = await runner.session_service.create_session(app_name="assistant", user_id="student")
@@ -140,7 +151,7 @@ async def _ask(question: str) -> dict:
             elif part.function_response:
                 for step in reversed(steps):
                     if step["tool"] == part.function_response.name and not step["result"]:
-                        step["result"] = str(part.function_response.response)
+                        step["result"] = result_text(part.function_response.response)
                         break
             elif part.text and not part.thought:
                 answer = part.text.strip()

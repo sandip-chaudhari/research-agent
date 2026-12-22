@@ -22,12 +22,13 @@ def build_index(store: Store, videos_dir: str) -> int:
         if not name:
             continue
         lines = read_lines(path)
-        offsets, at = [], 0
+        offsets, offset = [], 0
         for line in lines:
-            offsets.append(at)
-            at += len(line.text) + 1  # the "\n" joining Lines
+            offsets.append(offset)
+            offset += len(line.text) + 1  # the "\n" joining Lines
         for n, piece in enumerate(chunk("\n".join(line.text for line in lines), delim="\n")):
-            starts = [line.start for line, offset in zip(lines, offsets) if piece.start_index <= offset < piece.end_index]
+            starts = [line.start for line, start_offset in zip(lines, offsets)
+                      if piece.start_index <= start_offset < piece.end_index]
             ids.append(f"{name['id']}-{n}")
             texts.append(piece.text)
             metadatas.append({"title": name["title"], "video_id": name["id"], "start": starts[0],

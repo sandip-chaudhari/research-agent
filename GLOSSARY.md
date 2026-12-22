@@ -57,7 +57,7 @@ The verdict code gives on an answer, judged from its Steps and not by the model:
 _Avoid_: Score, grade, confidence
 
 **Done**:
-Every Citation, quote and number in the answer appears word for word in a Step's result, and no Step errored.
+Every Citation, quote and number in the answer appears word for word in a Step's result, and no Step errored or came back empty.
 
 **Partial**:
 At least one Citation checks out, but another does not, or a Step errored or came back empty.

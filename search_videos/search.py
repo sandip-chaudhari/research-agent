@@ -2,6 +2,7 @@
 
 import json
 
+from common.formats import NO_MOMENTS
 from common.store import Store, default_store
 from search_videos.index import COLLECTION
 
@@ -14,10 +15,11 @@ def clock(seconds: float) -> str:
 
 
 def search_videos(query: str, store: Store | None = None) -> str:
-    """Search what was said in the user's videos. Returns the video, the start time, a link to that moment and the exact words."""
+    """Search what was said in the Engineer's Videos. Returns the Video, then every Line said, each with its time
+    and a link that opens the Video at that second (its Moment)."""
     hits = (store or default_store()).query(COLLECTION, query, TOP_K)
     if not hits:
-        return "No video moments found."
+        return NO_MOMENTS
     blocks = []
     for text, meta in hits:
         link = f"https://youtu.be/{meta['video_id']}?t="
