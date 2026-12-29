@@ -14,3 +14,6 @@ data/videos/*
 data/tables/*
 data/vectordb/*
 !data/*/.gitkeep
+
+.DS_Store
+**/.DS_Store

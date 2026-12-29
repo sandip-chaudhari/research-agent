@@ -20,3 +20,11 @@ def test_each_caption_line_appears_once_with_the_second_it_starts(tmp_path):
         Line(start=1.68, text="how to control the S Soom 101 with a ROS"),
         Line(start=64.24, text="2 joint state reader and then connect it"),
     ]
+
+
+def test_a_caption_repeated_later_in_the_video_is_kept(tmp_path):
+    path = tmp_path / "video.srt"
+    path.write_bytes((EXCERPT + "6\n00:01:06,000 --> 00:01:08,000\n2 joint state reader and then connect it\r\n"
+                      "In this tutorial, we will take a look at\n\n").encode())
+
+    assert read_lines(path)[-1] == Line(start=66.0, text="In this tutorial, we will take a look at")

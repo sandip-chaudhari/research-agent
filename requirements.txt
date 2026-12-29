@@ -12,3 +12,4 @@ pymupdf
 # come from OpenAI). onnxruntime has no Intel-Mac build, so there: pip install --no-deps chromadb, then its other deps.
 chromadb
 pytest
+ruff

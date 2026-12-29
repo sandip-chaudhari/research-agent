@@ -1,12 +1,17 @@
 from common.chunking import CHUNK_SIZE, chunk
-from search_videos.srt import read_lines
 
-LONGEST_TRANSCRIPT = "data/videos/How to Train a Policy in NVIDIA Isaac Lab (feat. Mobina) [oGczfNwR-Uw].en-orig.srt"
+TOPICS = [
+    "the robot arm joint {n} is calibrated against the encoder before every training run",
+    "we bake bread {n} with flour, water and salt, then let the dough rise overnight",
+    "the football match {n} went to penalties after a goalless extra time in the rain",
+    "stock prices {n} fell sharply when the central bank raised interest rates again",
+]
+# Caption-like Lines: four unrelated topics in turn, long enough together to need several chunks.
+LINES = [TOPICS[(n // 40) % len(TOPICS)].format(n=n) for n in range(480)]
 
 
 def test_chunks_cover_the_whole_text_in_order_and_stay_within_the_size():
-    lines = [line.text for line in read_lines(LONGEST_TRANSCRIPT)]
-    text = "\n".join(lines)
+    text = "\n".join(LINES)
 
     chunks = chunk(text, delim="\n")
 
@@ -16,9 +21,7 @@ def test_chunks_cover_the_whole_text_in_order_and_stay_within_the_size():
 
 
 def test_with_newline_as_the_delimiter_no_line_is_split_across_chunks():
-    lines = [line.text for line in read_lines(LONGEST_TRANSCRIPT)]
-
-    chunks = chunk("\n".join(lines), delim="\n")
+    chunks = chunk("\n".join(LINES), delim="\n")
 
     pieces = [piece for c in chunks for piece in c.text.split("\n") if piece]
-    assert pieces == lines
+    assert pieces == LINES

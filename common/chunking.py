@@ -6,10 +6,21 @@ its own small local model (minishlab/potion-base-32M), which also counts the tok
 where chunks end. Search embeddings are made separately (see common/store.py).
 """
 
+from dataclasses import dataclass
+
 from chonkie import Chunk, Pipeline
 
 CHUNK_SIZE = 1024
 THRESHOLD = 0.3
+
+
+@dataclass
+class IndexedChunk:
+    """One chunk as it goes into the search index, with its size in the chunker's tokens."""
+    id: str
+    text: str
+    metadata: dict
+    tokens: int
 
 
 def chunk(text: str, delim: str | list[str] | None = None) -> list[Chunk]:

@@ -15,8 +15,19 @@ def clock(seconds: float) -> str:
 
 
 def search_videos(query: str, store: Store | None = None) -> str:
-    """Search what was said in the Engineer's Videos. Returns the Video, then every Line said, each with its time
-    and a link that opens the Video at that second (its Moment)."""
+    """Search what was said in the Engineer's Videos: tutorials that walk through Isaac Sim and Isaac Lab scripts,
+    source files, settings and robot setup step by step. Use it for any question on how to do something, what a
+    script or source file does, or why a step is needed or failed, before searching the web.
+
+    Returns the Video, then every Line said, each with its time and a link that opens the Video at that second
+    (its Moment). Captions mishear words ("little robot" for "LeRobot"): that is normal and needs no checking elsewhere.
+    When the Lines answer the question, answer from them alone, without a web search to confirm or add code.
+
+    Quoting: copy words from inside one Line, character for character, stopping where that Line stops even
+    mid-sentence, and put that Line's link after the closing quotation mark. Inside the quotation marks never put the [time], "...", words from two Lines, or a
+    word or punctuation mark you added, dropped or corrected. Use quotation marks for nothing else.
+    Write numbers as the Line does ("zero", not 0). The Lines hold speech, not code: explain what was said in words,
+    and never write sample code of your own."""
     hits = (store or default_store()).query(COLLECTION, query, TOP_K)
     if not hits:
         return NO_MOMENTS

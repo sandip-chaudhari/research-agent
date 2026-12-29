@@ -33,6 +33,7 @@ Terms such as Passage, Line, Moment and Status are defined in [GLOSSARY.md](GLOS
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env    # then set OPENAI_API_KEY, and TAVILY_API_KEY or SERP_API_KEY for web search
+git config core.hooksPath .githooks    # before each commit: refuse files in data/, run ruff and the tests
 ```
 
 On an Intel Mac, `chromadb` will not install as is: it requires `onnxruntime`, which has no Intel-Mac build.
@@ -101,9 +102,15 @@ chunking settings. Each run replaces what was indexed before.
 python index.py            # Documents and Videos
 python index.py docs       # just the Documents
 python index.py videos     # just the Videos
+python index.py --stats    # only chunk and print chunk sizes: no embedding, no OpenAI key, index untouched
 ```
 
-It needs `OPENAI_API_KEY` and takes a minute or two for a dozen papers and a handful of videos.
+It needs `OPENAI_API_KEY` and takes a minute or two for a dozen papers and a handful of videos. Each run prints
+the number of chunks and their size in tokens (mean, median, max).
+
+To tune the chunking (`THRESHOLD` and `CHUNK_SIZE` in `common/chunking.py`), change the value and run
+`python index.py --stats` until the sizes look right, then re-index once. `--stats` uses only Chonkie's local
+model, so trying a value costs no embedding calls.
 
 ## Ask a question (local RAG search)
 
@@ -157,11 +164,13 @@ uvx --from arize-phoenix phoenix serve    # then open http://localhost:6006
 
 ```bash
 python -m pytest tests/
+ruff check .
 ```
 
-The chunking test reads a real transcript from `data/videos/`
-(`How to Train a Policy in NVIDIA Isaac Lab (feat. Mobina) [oGczfNwR-Uw].en-orig.srt`). The folder is empty in a
-fresh clone, so that test fails until you add the transcript; the other tests make their own files.
+The tests make their own files and need neither `data/` nor an OpenAI key (the chunking test downloads
+Chonkie's small local model on first run). The pre-commit hook in `.githooks/` and the GitHub Actions job in
+`.github/workflows/ci.yml` run both, and refuse any committed file in `data/` other than a `.gitkeep`.
+Review-time conventions are in [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Layout
 
